@@ -1,98 +1,83 @@
 # BitEnglish
 
-PWA gratuito e mobile-first para aprender vocabulário de inglês com mini-jogos em pixel art (sem voz).
-Um único app **Next.js** full-stack (App Router) hospedado na **Vercel**, com **Supabase** (Postgres + RLS, Auth,
-Realtime) como banco e autenticação. Plano do projeto: [`docs/techlead/PLANO.md`](docs/techlead/PLANO.md).
+**A free, mobile-first PWA for learning English vocabulary through pixel-art mini-games.**
 
-## Pré-requisitos
+Built as a single full-stack **Next.js** app (App Router) on **Vercel**, with **Supabase** (Postgres with row-level security, Auth and Realtime) for data and authentication. No voice features: everything is visual and text based.
 
-- **Node.js 24** (`engines.node: 24.x`)
-- **pnpm 12** — a versão exata está em `packageManager` no `package.json` (com Corepack ou instalação própria do pnpm)
-- **Docker** em execução — necessário só para o Supabase local (`pnpm db:start`)
-- A CLI do Supabase **não** precisa de instalação global: ela é uma devDependency (`pnpm supabase --version`)
+## Highlights
 
-## Rodando localmente
+- **Mini-games and levels** driven by a validated JSON content pack (schema, validator and import script in [`content/`](content)).
+- **Accounts, classes, chat and admin area**, all enforced in the database with RLS policies and tested with pgTAP.
+- **Installable PWA** with offline support (service worker) and retention reminders.
+- **Design system as code:** DTCG design tokens, generated CSS, WCAG contrast checks and brand-asset checks (`pnpm design:check`).
+- **Quality gates:** unit and component tests (Vitest + Testing Library), end-to-end tests on mobile Chromium and WebKit (Playwright), database tests (pgTAP) and a Lighthouse budget.
+- **Security pipeline in CI:** secret scanning (gitleaks), workflow linting (actionlint, zizmor), dependency audit and OSV-Scanner, SAST (Semgrep), client-bundle secret check and the Supabase Security Advisor.
+
+## Stack
+
+Next.js (App Router, Turbopack), React, TypeScript, Supabase (Postgres, RLS, Auth, Realtime), Vitest, Playwright, pgTAP, pnpm, GitHub Actions, Vercel.
+
+## Run locally
+
+Requirements: **Node.js 24**, **pnpm 12** (exact version in `packageManager`) and **Docker** (only for the local Supabase). The Supabase CLI is a dev dependency, so no global install is needed.
 
 ```bash
-pnpm install                    # instala as dependências (lockfile fixo)
-cp .env.example .env.local      # valores fictícios; ajuste os do Supabase no passo seguinte
-pnpm db:start                   # sobe o Supabase local em Docker e imprime URL e chaves
-#   copie para .env.local: API_URL -> NEXT_PUBLIC_SUPABASE_URL,
-#   PUBLISHABLE_KEY -> NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SECRET_KEY -> SUPABASE_SECRET_KEY
-#   (para rever depois: pnpm supabase status -o env)
-pnpm dev                        # http://localhost:3000
+pnpm install                  # install dependencies (locked)
+cp .env.example .env.local    # placeholder values
+pnpm db:start                 # starts local Supabase in Docker and prints URL and keys
+# copy to .env.local: API_URL -> NEXT_PUBLIC_SUPABASE_URL,
+# PUBLISHABLE_KEY -> NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SECRET_KEY -> SUPABASE_SECRET_KEY
+pnpm dev                      # http://localhost:3000
 ```
 
-Se alguma variável estiver ausente ou inválida, `pnpm dev`, `pnpm build` e `pnpm start` param com a lista de
-problemas. O catálogo completo está em [`docs/infra/env.md`](docs/infra/env.md).
+If an environment variable is missing or invalid, `pnpm dev`, `pnpm build` and `pnpm start` stop and list the problems. The full catalog is in [`docs/infra/env.md`](docs/infra/env.md).
 
-Para os testes E2E, instale uma vez os navegadores do Playwright (ficam no cache do usuário):
+For end-to-end tests, install the Playwright browsers once:
 
 ```bash
 pnpm exec playwright install chromium webkit
 ```
 
-## Scripts
+## Main scripts
 
-| Script              | O que faz                                                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`          | Servidor de desenvolvimento (Turbopack)                                                                                                     |
-| `pnpm build`        | Build de produção (valida a env antes)                                                                                                      |
-| `pnpm start`        | Serve o build de produção                                                                                                                   |
-| `pnpm lint`         | ESLint (flat config do Next.js + TypeScript + Prettier), falha com qualquer warning                                                         |
-| `pnpm typecheck`    | `next typegen` (tipos de rotas) + `tsc --noEmit`                                                                                            |
-| `pnpm test`         | Testes unitários e de componentes (Vitest + Testing Library), execução única                                                                |
-| `pnpm test:e2e`     | Testes E2E (Playwright) em `mobile-chromium` (Pixel 7) e `mobile-webkit` (iPhone 14); faz build e sobe o app na porta 3100 com env fictícia |
-| `pnpm format`       | Formata com Prettier                                                                                                                        |
-| `pnpm format:check` | Confere a formatação (usado no CI)                                                                                                          |
-| `pnpm verify`       | Portão local antes de entregar: `format:check` → `lint` → `typecheck` → `test` → `build`, em sequência (para no primeiro erro)              |
-| `pnpm design:check` | Contratos do design: tokens em sincronia, contraste WCAG e assets de marca (`design/tokens/*.mjs`, `design/scripts/check-brand.mjs`)        |
-| `pnpm db:start`     | Sobe o Supabase local (Docker)                                                                                                              |
-| `pnpm db:stop`      | Para o Supabase local                                                                                                                       |
-| `pnpm db:reset`     | Recria o banco local aplicando migrations e seed                                                                                            |
-| `pnpm db:test`      | Testes do banco (pgTAP)                                                                                                                     |
-| `pnpm db:types`     | Gera `supabase/types/database.ts` a partir do banco **local**                                                                               |
+| Script | What it does |
+|---|---|
+| `pnpm dev` / `build` / `start` | Development server, production build (validates env first), serve the build |
+| `pnpm verify` | Local gate before delivering: format check → lint → typecheck → tests → build |
+| `pnpm test` | Unit and component tests |
+| `pnpm test:e2e` | Playwright E2E on `mobile-chromium` (Pixel 7) and `mobile-webkit` (iPhone 14) |
+| `pnpm design:check` | Design tokens in sync, WCAG contrast and brand assets |
+| `pnpm db:start` / `stop` / `reset` | Local Supabase lifecycle (reset reapplies migrations and seed) |
+| `pnpm db:test` | Database tests (pgTAP) |
+| `pnpm db:types` | Generates `supabase/types/database.ts` from the local database |
 
-O CI roda em todo PR e push na `main`:
-
-- `.github/workflows/ci.yml`: job `verify` (`pnpm install --frozen-lockfile` → `lint` → `format:check` → `typecheck` →
-  `test` → `build`) e job `design` (`design:check`, sem dependências).
-- `.github/workflows/security.yml` (também semanal): segredos (gitleaks, árvore e histórico), lint dos workflows
-  (actionlint + zizmor), dependências (`pnpm audit`, assinaturas e OSV-Scanner), SAST (Semgrep), segredos no bundle do
-  cliente e banco (pgTAP + Security Advisor do Supabase). Requisitos: `docs/seguranca/threat-model.md` §9.
-
-Hook local opcional contra segredos no commit (repositório privado, sem push protection), em `.git/hooks/pre-commit`:
-`docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git --staged --config .gitleaks.toml --redact --no-banner .`
-
-## Estrutura de pastas e responsáveis
+## Project layout
 
 ```text
-english-app/
+.
 ├── src/
-│   ├── app/          # rotas (App Router): marketing, auth, app, admin, api
-│   ├── components/  games/  lib/  hooks/
-│   └── styles/       # tokens.css (gerado pelo design)
-├── public/           # brand/, icons/, sw.js
-├── design/tokens/    # tokens DTCG + build
-├── supabase/         # config.toml, migrations/, seed.sql, tests/ (pgTAP), types/database.ts
-├── content/          # pacote de conteúdo (JSON), schema e validador
-├── tests/e2e/  tests/load/
-├── docs/             # techlead, design, dados, seguranca, qa, infra, frontend
+│   ├── app/          # routes (App Router): marketing, auth, app, admin, api
+│   ├── components/   # UI and game components
+│   ├── lib/  hooks/  # domain logic and hooks
+│   └── styles/       # tokens.css (generated from the design tokens)
+├── public/           # brand assets, icons, service worker
+├── design/tokens/    # DTCG tokens and build
+├── supabase/         # config, migrations, seed, pgTAP tests, generated types
+├── content/          # content pack (JSON), schema and validator
+├── tests/            # e2e and load tests
+├── docs/             # plan, design, data, security, QA, infra
 └── .github/workflows/
 ```
 
-| Caminho                                                                                                                                               | Responsável    |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `src/**` (exceto `src/styles/tokens.css`), `public/sw.js`, `public/icons/**`, `next.config.*`, `docs/frontend/**`                                     | lead-frontend  |
-| `design/**`, `src/styles/tokens.css`, `public/brand/**`, `docs/design/**`                                                                             | lead-design    |
-| `supabase/**`, `content/**`, `docs/dados/**`                                                                                                          | lead-dados     |
-| Configs da raiz (`package.json`, `tsconfig.json`, ESLint, Prettier, Vitest, Playwright), `.github/**`, `vercel.json`, `.env.example`, `docs/infra/**` | lead-infra     |
-| `tests/e2e/**`, `tests/load/**`, `docs/qa/**`                                                                                                         | lead-qa        |
-| `docs/seguranca/**`                                                                                                                                   | lead-seguranca |
-| `docs/techlead/**`                                                                                                                                    | techlead       |
+## Documentation
 
-## Documentação
+- [`docs/techlead/PLANO.md`](docs/techlead/PLANO.md): project plan and decision records (`docs/techlead/adr/`)
+- [`docs/infra/env.md`](docs/infra/env.md): environment variables and environments
+- [`docs/infra/vercel-supabase.md`](docs/infra/vercel-supabase.md): Vercel and Supabase setup and free-plan limits
+- [`docs/seguranca/threat-model.md`](docs/seguranca/threat-model.md): threat model
 
-- [`docs/infra/env.md`](docs/infra/env.md) — variáveis de ambiente, ambientes e API de `src/lib/env.ts`
-- [`docs/infra/vercel-supabase.md`](docs/infra/vercel-supabase.md) — criação dos projetos na Vercel e no Supabase e limites dos planos gratuitos
-- [`docs/techlead/PLANO.md`](docs/techlead/PLANO.md) — plano do projeto e ADRs em `docs/techlead/adr/`
+Project documents are written in Portuguese.
+
+## Author
+
+Igor Cardoso, [github.com/igorcardos0](https://github.com/igorcardos0)
